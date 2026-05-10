@@ -79,6 +79,16 @@ export default {
     };
 
     const initialOffsetMinutes = getOffsetMinutes(now);
+    const rawOffset = initialOffsetMinutes * 60;
+    const currentYear = now.getUTCFullYear();
+
+    // Compare January and July to determine whether this zone observes DST.
+    const januaryOffsetMinutes = getOffsetMinutes(new Date(Date.UTC(currentYear, 0, 1, 12, 0, 0)));
+    const julyOffsetMinutes = getOffsetMinutes(new Date(Date.UTC(currentYear, 6, 1, 12, 0, 0)));
+    const observesDst = januaryOffsetMinutes !== julyOffsetMinutes;
+    const standardOffsetMinutes = Math.min(januaryOffsetMinutes, julyOffsetMinutes);
+    const dst = observesDst && initialOffsetMinutes !== standardOffsetMinutes;
+
     const oneYearFromNow = new Date(now.getTime());
     oneYearFromNow.setUTCFullYear(oneYearFromNow.getUTCFullYear() + 1);
 
@@ -135,6 +145,8 @@ export default {
     return new Response(JSON.stringify({
       timezone: timezone,
       utc_offset: utcOffset,
+      raw_offset: rawOffset,
+      dst: dst,
       next_change: nextChange,
       next_change_time_utc: nextChangeTimeUTC,
       ip: request.headers.get("cf-connecting-ip") || "unknown"
